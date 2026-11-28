@@ -3,6 +3,7 @@ import type { ProviderEventInput, ProviderEventRecord, ProviderEventResult } fro
 import { HttpError } from "@/utils/http-error.util.js";
 import { ConcurrentStatusWriteError } from "@/utils/concurrency-error.util.js";
 import { decideStatusTransition } from "@/utils/status-transition.util.js";
+import { databaseTransactionOptions } from "@/db/transaction-options.js";
 
 function isPrismaCode(error: unknown, code: string): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
@@ -61,7 +62,7 @@ export class ProviderEventRepository {
         ignoredReason: null,
         currentMessageStatus: input.status,
       };
-    });
+    }, databaseTransactionOptions);
   }
 
   async duplicateResult(input: ProviderEventInput, existing: ProviderEventRecord): Promise<ProviderEventResult> {

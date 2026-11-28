@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@/db/generated/prisma/client.js";
 import type { MessageCursor } from "@/interfaces/pagination.interface.js";
 import type { CreateMessageInput, MessageRecord } from "@/interfaces/message.interface.js";
+import { databaseTransactionOptions } from "@/db/transaction-options.js";
 
 export class MessageRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -21,7 +22,7 @@ export class MessageRepository {
           text: input.text,
         },
       });
-    });
+    }, databaseTransactionOptions);
   }
 
   findByTenant(messageId: string, tenantId: string): Promise<MessageRecord | null> {
