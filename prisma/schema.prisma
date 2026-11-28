@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/db/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+
+  @@map("message_status")
+}
+
+enum ProviderEventStatus {
+  SENT
+  DELIVERED
+  READ
+  FAILED
+
+  @@map("provider_event_status")
+}
+
+model Tenant {
+  id            String         @id @db.VarChar(100)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  conversations Conversation[]
+
+  @@map("tenants")
+}
+
+model Conversation {
+  tenantId  String    @map("tenant_id") @db.VarChar(100)
+  id        String    @db.VarChar(100)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  messages  Message[]
+
+  @@id([tenantId, id])
+  @@map("conversations")
+}
+
+model Message {
+  id             String              @id @default(uuid()) @db.Uuid
+  tenantId       String              @map("tenant_id") @db.VarChar(100)
+  conversationId String              @map("conversation_id") @db.VarChar(100)
+  recipient      String              @db.VarChar(32)
+  text           String              @map("message_text") @db.VarChar(4096)
+  status         MessageStatus       @default(QUEUED)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sentAt         DateTime?           @map("sent_at") @db.Timestamptz(3)
+  deliveredAt    DateTime?           @map("delivered_at") @db.Timestamptz(3)
+  readAt         DateTime?           @map("read_at") @db.Timestamptz(3)
+  failedAt       DateTime?           @map("failed_at") @db.Timestamptz(3)
+  failureReason  String?             @map("failure_reason") @db.VarChar(500)
+  version        Int                 @default(0)
+  conversation   Conversation       @relation(fields: [tenantId, conversationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Cascade)
+  providerEvents ProviderEvent[]
+
+  @@index([tenantId, conversationId, createdAt, id], map: "messages_tenant_conversation_created_id_idx")
+  @@map("messages")
+}
+
+model ProviderEvent {
+  /// Globally unique because this exercise simulates one provider.
+  eventId      String              @id @map("event_id") @db.VarChar(150)
+  messageId    String              @map("message_id") @db.Uuid
+  status       ProviderEventStatus
+  occurredAt   DateTime            @map("occurred_at") @db.Timestamptz(3)
+  receivedAt   DateTime            @default(now()) @map("received_at") @db.Timestamptz(3)
+  applied      Boolean             @default(false)
+  ignoredReason String?            @map("ignored_reason") @db.VarChar(100)
+  message      Message             @relation(fields: [messageId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([messageId, occurredAt, eventId], map: "provider_events_message_occurred_event_idx")
+  @@map("provider_events")
+}
