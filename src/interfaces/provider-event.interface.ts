@@ -16,6 +16,7 @@ export interface ProviderEventResult {
   applied: boolean;
   ignoredReason: string | null;
   messageStatus: MessageStatus;
+  message: string;
 }
 
 export interface ProviderEventRecord {

@@ -4,6 +4,7 @@ import { HttpError } from "@/utils/http-error.util.js";
 import { ConcurrentStatusWriteError } from "@/utils/concurrency-error.util.js";
 import { decideStatusTransition } from "@/utils/status-transition.util.js";
 import { databaseTransactionOptions } from "@/db/transaction-options.js";
+import { describeProviderEventOutcome } from "@/utils/provider-event-response.util.js";
 
 function isPrismaCode(error: unknown, code: string): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
@@ -30,7 +31,7 @@ export class ProviderEventRepository {
         data: { ...input, applied: decision.applied, ignoredReason: decision.ignoredReason },
       });
       if (!decision.applied) {
-        return {
+        return describeProviderEventOutcome({
           eventId: input.eventId,
           messageId: input.messageId,
           eventStatus: input.status,
@@ -38,7 +39,7 @@ export class ProviderEventRepository {
           applied: false,
           ignoredReason: decision.ignoredReason,
           messageStatus: message.status,
-        };
+        });
       }
       const data: Prisma.MessageUpdateManyMutationInput = {
         status: input.status,
@@ -53,7 +54,7 @@ export class ProviderEventRepository {
         data,
       });
       if (update.count !== 1) throw new ConcurrentStatusWriteError();
-      return {
+      return describeProviderEventOutcome({
         eventId: input.eventId,
         messageId: input.messageId,
         eventStatus: input.status,
@@ -61,8 +62,8 @@ export class ProviderEventRepository {
         applied: true,
         ignoredReason: null,
         messageStatus: input.status,
-      };
-    }, databaseTransactionOptions);
+      });
+    }, databaseTransactionOptions());
   }
 
   async duplicateResult(input: ProviderEventInput, existing: ProviderEventRecord): Promise<ProviderEventResult> {
@@ -74,7 +75,7 @@ export class ProviderEventRepository {
     }
     const messageStatus = await this.currentStatus(existing.messageId);
     if (!messageStatus) throw new HttpError(404, "MESSAGE_NOT_FOUND", "The message does not exist.");
-    return {
+    return describeProviderEventOutcome({
       eventId: input.eventId,
       messageId: input.messageId,
       eventStatus: input.status,
@@ -82,7 +83,7 @@ export class ProviderEventRepository {
       applied: existing.applied,
       ignoredReason: existing.ignoredReason,
       messageStatus,
-    };
+    });
   }
 
   isDuplicateError(error: unknown): boolean {

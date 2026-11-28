@@ -92,6 +92,7 @@ databaseDescribe("Neon database integration", () => {
       expect(staleResponse.body.data.applied).toBe(false);
       expect(staleResponse.body.data.eventStatus).toBe("SENT");
       expect(staleResponse.body.data.messageStatus).toBe("DELIVERED");
+      expect(staleResponse.body.data.message).toContain("Status was not updated");
       const finalMessage = await prisma.message.findUnique({ where: { id: firstId } });
       const eventCount = await prisma.providerEvent.count({ where: { messageId: firstId } });
       expect(finalMessage?.status).toBe("DELIVERED");

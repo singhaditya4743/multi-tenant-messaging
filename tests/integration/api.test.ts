@@ -82,10 +82,12 @@ describe("messaging API", () => {
     serviceMocks.process.mockImplementation(async () => ({
       eventId: "evt-001", messageId: message.id, eventStatus: "DELIVERED", duplicate: true,
       applied: true, ignoredReason: null, messageStatus: "DELIVERED",
+      message: "Status was not updated on this retry. Current message status is DELIVERED.",
     }));
     const response = await request(app).post("/api/v1/webhooks/provider")
       .send({ eventId: "evt-001", messageId: message.id, status: "DELIVERED", occurredAt: "2026-10-16T08:30:00.000Z" });
     expect(response.status).toBe(200);
     expect(response.body.data.duplicate).toBe(true);
+    expect(response.body.data.message).toContain("Status was not updated");
   });
 });

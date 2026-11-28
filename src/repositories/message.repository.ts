@@ -22,7 +22,7 @@ export class MessageRepository {
           text: input.text,
         },
       });
-    }, databaseTransactionOptions);
+    }, databaseTransactionOptions());
   }
 
   findByTenant(messageId: string, tenantId: string): Promise<MessageRecord | null> {
