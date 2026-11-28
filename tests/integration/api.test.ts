@@ -80,8 +80,8 @@ describe("messaging API", () => {
 
   it("acknowledges a repeated provider event without applying it again", async () => {
     serviceMocks.process.mockImplementation(async () => ({
-      eventId: "evt-001", messageId: message.id, status: "DELIVERED", duplicate: true,
-      applied: true, ignoredReason: null, currentMessageStatus: "DELIVERED",
+      eventId: "evt-001", messageId: message.id, eventStatus: "DELIVERED", duplicate: true,
+      applied: true, ignoredReason: null, messageStatus: "DELIVERED",
     }));
     const response = await request(app).post("/api/v1/webhooks/provider")
       .send({ eventId: "evt-001", messageId: message.id, status: "DELIVERED", occurredAt: "2026-10-16T08:30:00.000Z" });

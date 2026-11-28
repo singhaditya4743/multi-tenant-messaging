@@ -33,11 +33,11 @@ export class ProviderEventRepository {
         return {
           eventId: input.eventId,
           messageId: input.messageId,
-          status: input.status,
+          eventStatus: input.status,
           duplicate: false,
           applied: false,
           ignoredReason: decision.ignoredReason,
-          currentMessageStatus: message.status,
+          messageStatus: message.status,
         };
       }
       const data: Prisma.MessageUpdateManyMutationInput = {
@@ -56,11 +56,11 @@ export class ProviderEventRepository {
       return {
         eventId: input.eventId,
         messageId: input.messageId,
-        status: input.status,
+        eventStatus: input.status,
         duplicate: false,
         applied: true,
         ignoredReason: null,
-        currentMessageStatus: input.status,
+        messageStatus: input.status,
       };
     }, databaseTransactionOptions);
   }
@@ -72,16 +72,16 @@ export class ProviderEventRepository {
     if (!samePayload) {
       throw new HttpError(409, "EVENT_ID_REUSED", "The eventId was already used with a different payload.");
     }
-    const currentMessageStatus = await this.currentStatus(existing.messageId);
-    if (!currentMessageStatus) throw new HttpError(404, "MESSAGE_NOT_FOUND", "The message does not exist.");
+    const messageStatus = await this.currentStatus(existing.messageId);
+    if (!messageStatus) throw new HttpError(404, "MESSAGE_NOT_FOUND", "The message does not exist.");
     return {
       eventId: input.eventId,
       messageId: input.messageId,
-      status: input.status,
+      eventStatus: input.status,
       duplicate: true,
       applied: existing.applied,
       ignoredReason: existing.ignoredReason,
-      currentMessageStatus,
+      messageStatus,
     };
   }
 

@@ -11,11 +11,11 @@ export interface ProviderEventInput {
 export interface ProviderEventResult {
   eventId: string;
   messageId: string;
-  status: ProviderEventStatus;
+  eventStatus: ProviderEventStatus;
   duplicate: boolean;
   applied: boolean;
   ignoredReason: string | null;
-  currentMessageStatus: MessageStatus;
+  messageStatus: MessageStatus;
 }
 
 export interface ProviderEventRecord {

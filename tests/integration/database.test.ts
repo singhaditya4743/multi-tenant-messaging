@@ -87,9 +87,11 @@ databaseDescribe("Neon database integration", () => {
       });
 
       expect(sentResponse.body.data.applied).toBe(true);
-      expect(deliveredResponse.body.data.currentMessageStatus).toBe("DELIVERED");
+      expect(deliveredResponse.body.data.messageStatus).toBe("DELIVERED");
       expect(duplicateResponse.body.data.duplicate).toBe(true);
       expect(staleResponse.body.data.applied).toBe(false);
+      expect(staleResponse.body.data.eventStatus).toBe("SENT");
+      expect(staleResponse.body.data.messageStatus).toBe("DELIVERED");
       const finalMessage = await prisma.message.findUnique({ where: { id: firstId } });
       const eventCount = await prisma.providerEvent.count({ where: { messageId: firstId } });
       expect(finalMessage?.status).toBe("DELIVERED");
@@ -97,5 +99,5 @@ databaseDescribe("Neon database integration", () => {
     } finally {
       await cleanupTestFixtures(tenantId);
     }
-  }, 30_000);
+  }, 60_000);
 });

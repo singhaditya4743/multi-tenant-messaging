@@ -71,6 +71,8 @@ Requires `x-tenant-id`. Results are chronological. Use `nextCursor` for the next
 
 Allowed statuses: `SENT`, `DELIVERED`, `READ`, `FAILED`. Repeated event IDs are not applied twice. Unknown message IDs return `404`. Status cannot move backwards; `READ` and `FAILED` are terminal.
 
+Webhook responses distinguish the provider's `eventStatus` from the message's current `messageStatus`.
+
 ### Health
 
 `GET /health` returns `200` when the API and database are available.
