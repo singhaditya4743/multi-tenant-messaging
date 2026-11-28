@@ -20,7 +20,6 @@ export interface MessageRecord {
   deliveredAt: Date | null;
   readAt: Date | null;
   failedAt: Date | null;
-  failureReason: string | null;
   version: number;
 }
 
@@ -37,5 +36,4 @@ export interface MessageDto {
   deliveredAt: string | null;
   readAt: string | null;
   failedAt: string | null;
-  failureReason: string | null;
 }

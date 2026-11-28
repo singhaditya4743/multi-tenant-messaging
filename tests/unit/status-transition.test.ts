@@ -19,7 +19,6 @@ function makeMessage(status: MessageRecord["status"], overrides: Partial<Message
     deliveredAt: null,
     readAt: null,
     failedAt: null,
-    failureReason: null,
     version: 0,
     ...overrides,
   };

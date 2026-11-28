@@ -30,7 +30,6 @@ const message: MessageDto = {
   deliveredAt: null,
   readAt: null,
   failedAt: null,
-  failureReason: null,
 };
 
 beforeEach(() => vi.spyOn(console, "info").mockImplementation(() => undefined));

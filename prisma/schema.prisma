@@ -58,7 +58,6 @@ model Message {
   deliveredAt    DateTime?           @map("delivered_at") @db.Timestamptz(3)
   readAt         DateTime?           @map("read_at") @db.Timestamptz(3)
   failedAt       DateTime?           @map("failed_at") @db.Timestamptz(3)
-  failureReason  String?             @map("failure_reason") @db.VarChar(500)
   version        Int                 @default(0)
   conversation   Conversation       @relation(fields: [tenantId, conversationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Cascade)
   providerEvents ProviderEvent[]

@@ -18,6 +18,5 @@ export function presentMessage(message: MessageRecord): MessageDto {
     deliveredAt: toIsoString(message.deliveredAt),
     readAt: toIsoString(message.readAt),
     failedAt: toIsoString(message.failedAt),
-    failureReason: message.failureReason,
   };
 }
