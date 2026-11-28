@@ -45,6 +45,16 @@ npm run build
 npm start
 ```
 
+The default test suite uses service mocks. To exercise the API against the configured Neon database, set `RUN_DATABASE_TESTS=true` and run `npm run test:database`. For PowerShell:
+
+```powershell
+$env:RUN_DATABASE_TESTS = "true"
+npm run test:database
+Remove-Item Env:RUN_DATABASE_TESTS
+```
+
+The database test creates uniquely named records and removes them after the run. Run it against a development database branch.
+
 To create a new migration during development:
 
 ```bash

@@ -29,6 +29,6 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, request, respo
   const message = error instanceof ZodError ? "Request validation failed." : malformedJson ? "The request body contains invalid JSON." : oversizedBody ? "The request body is too large." : httpError?.message ?? "An unexpected error occurred.";
   const details = error instanceof ZodError ? validationDetails(error) : httpError?.details;
 
-  console.error(JSON.stringify({ level: "error", event: "request_failed", requestId, code, errorType: error instanceof Error ? error.name : "UnknownError" }));
+  console.error(JSON.stringify({ level: "error", event: "request_failed", requestId, code, databaseCode: dbCode, errorType: error instanceof Error ? error.name : "UnknownError" }));
   response.status(statusCode).json({ error: { code, message, ...(details?.length ? { details } : {}) }, requestId });
 };
