@@ -1,77 +1,35 @@
 # Multi-Tenant Messaging API
 
-A REST API for creating tenant-scoped messages and processing idempotent provider status events. The provider is simulated; no frontend or external messaging integration is required.
-
-## Stack
-
-- Node.js 24.11 or newer
-- TypeScript with strict type checking
-- Express 5
-- PostgreSQL on Neon
-- Prisma ORM 7
+REST API for creating messages and processing simulated provider webhooks. Uses Node.js, TypeScript, Express, Prisma, and PostgreSQL.
 
 ## Setup
 
-Install dependencies and generate the Prisma Client:
+Requirements: Node.js 24.11+ and a PostgreSQL database.
 
 ```bash
 npm install
 npm run db:generate
 ```
 
-Copy `.env.example` to `.env` (`cp .env.example .env`, or `Copy-Item .env.example .env` in PowerShell). Set both Neon connection strings:
+Copy `.env.example` to `.env` and set:
 
-- `DATABASE_URL`: pooled URL for application traffic; the hostname contains `-pooler`.
-- `DIRECT_URL`: direct URL for Prisma migrations; the hostname does not contain `-pooler`.
+- `DATABASE_URL`: pooled database URL for the API.
+- `DIRECT_URL`: direct database URL for migrations.
 
-Keep `.env` private and do not commit it.
-
-Apply committed migrations and start the API:
+Apply migrations and start the server:
 
 ```bash
 npm run db:migrate:deploy
 npm run dev
 ```
 
-The API listens on port `3000` by default. Set `PORT` to change it.
+Server runs at `http://localhost:3000`.
 
-## Development commands
+## Tenant header
 
-```bash
-npm run typecheck
-npm run lint
-npm test
-npm run build
-npm start
-```
+Send `x-tenant-id` with message and conversation requests. For this exercise, it represents the authenticated tenant. On message creation, it must match the `tenantId` in the request body.
 
-The default test suite uses service mocks. To exercise the API against the configured Neon database, set `RUN_DATABASE_TESTS=true` and run `npm run test:database`. For PowerShell:
-
-```powershell
-$env:RUN_DATABASE_TESTS = "true"
-npm run test:database
-Remove-Item Env:RUN_DATABASE_TESTS
-```
-
-The database test creates uniquely named records and removes them after the run. Run it against a development database branch.
-
-To create a new migration during development:
-
-```bash
-npm run db:migrate:dev -- --name describe_change
-```
-
-## Tenant identity
-
-For this exercise, `x-tenant-id` represents the authenticated tenant. It is required on message and conversation endpoints. When creating a message, the `tenantId` in the body must match that header. This is a placeholder for real authentication; the API does not authenticate users or providers.
-
-## API
-
-All successful API responses use a `data` object. Errors use `{ "error": { "code": "...", "message": "..." }, "requestId": "..." }`.
-
-### Health
-
-`GET /health` checks the service and PostgreSQL connection. It returns `200` when both are available and `503` otherwise.
+## Endpoints
 
 ### Create a message
 
@@ -81,43 +39,64 @@ All successful API responses use a `data` object. Errors use `{ "error": { "code
 curl -X POST http://localhost:3000/api/v1/messages \
   -H 'content-type: application/json' \
   -H 'x-tenant-id: tenant-a' \
-  -d '{"tenantId":"tenant-a","conversationId":"conv-100","to":"+919876543210","text":"Your Order has shipped"}'
+  -d '{"tenantId":"tenant-a","conversationId":"conv-100","to":"+919876543210","text":"Your order has shipped"}'
 ```
 
-The message is stored with `QUEUED` status. Recipient values must use E.164 format; tenant and conversation IDs are limited to 100 characters; message text is limited to 4096 characters.
+New messages have status `QUEUED`.
 
 ### Get a message
 
-`GET /api/v1/messages/:messageId` requires `x-tenant-id`. A message belonging to another tenant is returned as `404`.
+`GET /api/v1/messages/:messageId`
+
+Requires `x-tenant-id`. Messages from another tenant return `404`.
 
 ### List conversation messages
 
-`GET /api/v1/conversations/:conversationId/messages?limit=20&cursor=...` requires `x-tenant-id`. Results are ordered by `createdAt`, then message ID. The default page size is 20; the maximum is 100. `nextCursor` is `null` when there are no more results.
+`GET /api/v1/conversations/:conversationId/messages?limit=20&cursor=...`
+
+Requires `x-tenant-id`. Results are chronological. Use `nextCursor` for the next page; the default limit is 20 and the maximum is 100.
 
 ### Provider webhook
 
 `POST /api/v1/webhooks/provider`
 
-```bash
-curl -X POST http://localhost:3000/api/v1/webhooks/provider \
-  -H 'content-type: application/json' \
-  -d '{"eventId":"evt-001","messageId":"<message-id-from-create-response>","status":"DELIVERED","occurredAt":"2026-10-16T08:30:00.000Z"}'
+```json
+{
+  "eventId": "evt-001",
+  "messageId": "<message-id>",
+  "status": "DELIVERED",
+  "occurredAt": "2026-10-16T08:30:00.000Z"
+}
 ```
 
-Valid event statuses are `SENT`, `DELIVERED`, `READ`, and `FAILED`. Timestamps must be ISO 8601 values with a timezone. An unknown message ID returns `404` and the event is not stored.
+Allowed statuses: `SENT`, `DELIVERED`, `READ`, `FAILED`. Repeated event IDs are not applied twice. Unknown message IDs return `404`. Status cannot move backwards; `READ` and `FAILED` are terminal.
 
-## Status and idempotency rules
+### Health
 
-- Normal progression is `QUEUED → SENT → DELIVERED → READ`; a later event may skip an intermediate status.
-- `FAILED` is accepted from `QUEUED` or `SENT`. `READ` and `FAILED` are terminal. A failure after delivery is ignored.
-- A status cannot move backwards. Events older than the current status timestamp are stored with `applied: false` and an `ignoredReason`.
-- `eventId` is globally unique because this project simulates one provider. Repeating the same ID and payload returns a duplicate acknowledgement without reapplying the effect. Reusing an ID with a different payload returns `409`.
-- Event persistence and status changes use one database transaction. A version field protects simultaneous updates; a conflicting update is retried.
+`GET /health` returns `200` when the API and database are available.
 
-## Data model and operations
+## Schema design
 
-The Prisma schema is `prisma/schema.prisma`; SQL migrations live in `prisma/migrations/`. Tenant and conversation IDs form a composite key, and messages reference both values so a message cannot point to another tenant's conversation. Conversation history uses a matching index for stable keyset pagination.
+- `tenants` stores tenant IDs.
+- `conversations` belongs to a tenant. Its `(tenant_id, id)` composite key keeps conversation IDs scoped to that tenant.
+- `messages` belongs to a tenant and conversation, and stores message content, status, and status timestamps.
+- `provider_events` stores webhook events. A unique `event_id` prevents duplicate processing; each event references its message.
 
-Webhook events are processed synchronously and persisted before the API acknowledges them. There is no broker or background worker in this exercise. At higher throughput, move processing to a durable queue or transactional outbox, keep event IDs unique, and retain the monotonic status rules in the worker.
+Messages have an index on tenant, conversation, creation time, and ID to support stable chronological pagination. The Prisma schema and migrations are in `prisma/`.
 
-Request logs include a request ID, method, path, status, and duration. They do not include message text or request bodies. The health endpoint does not return database credentials or internal errors.
+## Tests
+
+```bash
+npm test
+npm run typecheck
+npm run lint
+npm run build
+```
+
+To run the database integration test in PowerShell, use a development database and run:
+
+```powershell
+$env:RUN_DATABASE_TESTS = "true"
+npm run test:database
+Remove-Item Env:RUN_DATABASE_TESTS
+```
